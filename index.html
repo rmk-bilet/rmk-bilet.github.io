@@ -19,14 +19,14 @@ button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity
 </main><script>
 const SUPABASE_URL="https://qrtnesnqyzcsizvbszsz.supabase.co";
 const SUPABASE_KEY="sb_publishable_EG9S4LgxPi5oVQxJu7EuLQ_laklsM2W";
-async function rpc(name,args={},token){
- const timeout=name==="status"?7000:12000;
+async function rpc(name,args={}){
+ const timeout=name==="status"?15000:20000;
  const controller=typeof AbortController!=="undefined"?new AbortController():null;
  let timer;
- let r;
- try{r=await Promise.race([fetch(SUPABASE_URL+'/rest/v1/rpc/rmk_ny_2026_'+name,{method:'POST',headers:{apikey:SUPABASE_KEY,'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(args),cache:'no-store',...(controller?{signal:controller.signal}:{})}),new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(Error(name==="status"?"Не удалось подключиться к серверу":"Сервер не ответил вовремя. Повтори попытку, билет не будет создан дважды"))},timeout)})]);}finally{clearTimeout(timer)};
- let d;try{d=await r.json()}catch{throw Error('Сервис временно недоступен')};
- if(!r.ok||d?.error)throw Error(d?.error||'Не удалось выполнить действие, попробуй чуть позже');return d;
+ const url=SUPABASE_URL+'/rest/v1/rpc/rmk_ny_2026_'+name+'?apikey='+encodeURIComponent(SUPABASE_KEY);
+ const opts={method:name==="status"?"GET":"POST",cache:"no-store",...(controller?{signal:controller.signal}:{})};
+ if(name!=="status")opts.body=new URLSearchParams(Object.entries(args).map(([k,v])=>[k,String(v)]));
+ try{return await Promise.race([(async()=>{const r=await fetch(url,opts);let d;try{d=await r.json()}catch{throw Error("Сервис временно недоступен")};if(!r.ok||d?.error)throw Error(d?.error||"Не удалось выполнить действие, попробуй чуть позже");return d})(),new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(Error(name==="status"?"Не удалось подключиться к серверу":"Сервер не ответил вовремя. Повтори попытку, билет не будет создан дважды"))},timeout)})]);}finally{clearTimeout(timer)}
 }
 
 const q=id=>document.getElementById(id);let current="",device="";
