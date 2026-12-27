@@ -17,13 +17,12 @@ button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity
 <section class="card" id="success" hidden><h2>Твой билет готов!</h2><p>Сохрани номер или сделай скриншот<br>До встречи 30 декабря!</p><div class="ticket"><small>Новогодний билет · РМК</small><div class="line"></div><strong id="ticket"></strong><small>Итоги 30 декабря</small></div><button id="copy" class="primary">Скопировать номер</button></section>
 <div class="foot">Участие до 29 декабря, 23:59 МСК<br>Итоги 30 декабря в MAX и Telegram<br>Победители определяются случайно из всех допущенных билетов<br><a href="admin.html">Для организатора</a></div>
 </main><script>
-const SUPABASE_URL="https://qrtnesnqyzcsizvbszsz.supabase.co";
-const SUPABASE_KEY="sb_publishable_EG9S4LgxPi5oVQxJu7EuLQ_laklsM2W";
+const GATEWAY_URL="https://d5dom2k34t7lm3mkh9nf.pzzsjmlr.apigw.yandexcloud.net";
 async function rpc(name,args={}){
  const timeout=name==="status"?15000:20000;
  const controller=typeof AbortController!=="undefined"?new AbortController():null;
  let timer;
- const url=SUPABASE_URL+'/rest/v1/rpc/rmk_ny_2026_'+name+'?apikey='+encodeURIComponent(SUPABASE_KEY);
+ const url=GATEWAY_URL+'/rest/v1/rpc/rmk_ny_2026_'+name;
  const opts={method:name==="status"?"GET":"POST",cache:"no-store",...(controller?{signal:controller.signal}:{})};
  if(name!=="status")opts.body=new URLSearchParams(Object.entries(args).map(([k,v])=>[k,String(v)]));
  try{return await Promise.race([(async()=>{const r=await fetch(url,opts);let d;try{d=await r.json()}catch{throw Error("Сервис временно недоступен")};if(!r.ok||d?.error)throw Error(d?.error||"Не удалось выполнить действие, попробуй чуть позже");return d})(),new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(Error(name==="status"?"Не удалось подключиться к серверу":"Сервер не ответил вовремя. Повтори попытку, билет не будет создан дважды"))},timeout)})]);}finally{clearTimeout(timer)}
@@ -35,7 +34,7 @@ function status(p){q("retryBox").hidden=true;if(p==="open"){q("phase").textConte
 function unavailable(){q("phase").textContent="Нет связи с сервером";q("caption").textContent="Прием не закрыт, но не удалось проверить подключение";q("entry").hidden=true;q("retryBox").hidden=false;}
 function makeDevice(){const bytes=new Uint8Array(16);try{window.crypto.getRandomValues(bytes)}catch{for(let i=0;i<16;i++)bytes[i]=Math.floor(Math.random()*256)}bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;const h=Array.from(bytes,b=>('0'+b.toString(16)).slice(-2)).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}
 let checking=false;
-async function checkStatus(){if(checking)return;checking=true;q("submit").disabled=true;q("entry").hidden=true;q("retryBox").hidden=true;q("phase").textContent="Подготовка";q("caption").textContent="Проверяем подключение к серверу";try{const d=await rpc("status");if(!d.ready)throw Error("Unavailable");status(d.phase)}catch{unavailable()}finally{checking=false}}
+async function checkStatus(){if(Date.now()>=Date.parse("2026-12-30T00:00:00+03:00")){status("closed");return;}if(checking)return;checking=true;q("submit").disabled=true;q("entry").hidden=true;q("retryBox").hidden=true;q("phase").textContent="Подготовка";q("caption").textContent="Проверяем подключение к серверу";try{const d=await rpc("status");if(!d.ready)throw Error("Unavailable");status(d.phase)}catch{unavailable()}finally{checking=false}}
 q("retry").onclick=checkStatus;
 q("copy").onclick=async()=>{try{await navigator.clipboard.writeText(current);q("copy").textContent="Номер скопирован"}catch{q("copy").textContent="Сделай скриншот билета"}};
 q("entry").onsubmit=async ev=>{ev.preventDefault();q("error").textContent="";q("submit").disabled=true;
